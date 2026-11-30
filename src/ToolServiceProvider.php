@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Nova\Events\ServingNova;
 use Laravel\Nova\Fields\Field;
+use Laravel\Nova\Http\Middleware\Authenticate as NovaAuthenticate;
+use Laravel\Nova\Http\Middleware\Authorize as NovaAuthorize;
 use Laravel\Nova\Nova;
 use Marshmallow\NovaTotalsFooter\Http\Middleware\Authorize;
 
@@ -52,10 +54,13 @@ class ToolServiceProvider extends ServiceProvider
             return;
         }
 
-        Nova::router(['nova', 'nova.auth', Authorize::class], 'nova-totals-footer')
+        // The routes required a login but did not check the `viewNova` gate.
+        $middleware = ['nova', NovaAuthenticate::class, NovaAuthorize::class, Authorize::class];
+
+        Nova::router($middleware, 'nova-totals-footer')
             ->group(__DIR__.'/../routes/inertia.php');
 
-        Route::middleware(['nova', 'nova.auth', Authorize::class])
+        Route::middleware($middleware)
             ->prefix('nova-vendor/nova-totals-footer')
             ->group(__DIR__.'/../routes/api.php');
     }
